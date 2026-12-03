@@ -43,8 +43,11 @@ T = 50          # control period (ms)
 k = 0           # sample count
 r = 0
 e = 0
-A = 2 # -1 V input
-offset = 6
+A = 0.5 # -1 V input
+offset = 6.5
+Kp = 10.0
+Ki = 0.1        # integral gain (V / (cm * s)); tune on the hardware
+integral = 0.0  # integral contribution to controller output (V)
 dist_cm = 0
 i2c_error_count = 0
 
@@ -80,6 +83,7 @@ def _timer_isr_body(timer):
     global u1km2
     global e1km1
     global e1km2
+    global integral
 
     # -------------------------------------------------
     # Read distance sensor
@@ -109,9 +113,8 @@ def _timer_isr_body(timer):
 
     e = r - dist_cm
 
-    u1 = 30.0 * e
+    u1 = u1km1 + 1.0*e - 0.75*e1km1
 
-    # Anti-windup: clamp controller output to physical actuator limits (+/- 15 V)
     u1 = max(-15.0, min(15.0, u1))
 
     u1km2 = u1km1
@@ -276,3 +279,4 @@ finally:
 
     timer.deinit()
     file.close()
+
